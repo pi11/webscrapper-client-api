@@ -1,18 +1,18 @@
 """
-Webscrapper Client API
-A client for the webscrapper API that provides methods for page retrieval and RKN checks.
+Webscrapper Client API (Synchronous)
+A synchronous client for the webscrapper API that provides methods for page retrieval and RKN checks.
 """
 
 import json
-import aiohttp
-import asyncio
+import requests
 from typing import Dict, List, Optional, Union, Any
 from urllib.parse import urlencode
+from .exceptions import WebscrapperAPIError
 
 
 class WebscrapperClientAPI:
     """
-    Async client for the webscrapper API
+    Synchronous client for the webscrapper API.
     Provides methods for page retrieval and RKN checks.
     """
 
@@ -35,34 +35,30 @@ class WebscrapperClientAPI:
         self.timeout = timeout
         self.session = None
 
-    async def __aenter__(self):
+    def __enter__(self):
         """Initialize session when used as context manager"""
-        self.session = aiohttp.ClientSession(
-            timeout=aiohttp.ClientTimeout(total=self.timeout)
-        )
+        self.session = requests.Session()
         return self
 
-    async def __aexit__(self, exc_type, exc_val, exc_tb):
+    def __exit__(self, exc_type, exc_val, exc_tb):
         """Close session when context manager exits"""
         if self.session:
-            await self.session.close()
+            self.session.close()
             self.session = None
 
     def _get_session(self):
         """Get or create a session"""
         if self.session is None:
-            self.session = aiohttp.ClientSession(
-                timeout=aiohttp.ClientTimeout(total=self.timeout)
-            )
+            self.session = requests.Session()
         return self.session
 
-    async def close(self):
+    def close(self):
         """Close the client session explicitly"""
         if self.session:
-            await self.session.close()
+            self.session.close()
             self.session = None
 
-    async def get_page(
+    def get_page(
         self,
         url: str,
         use_selenium: bool = False,
@@ -113,20 +109,30 @@ class WebscrapperClientAPI:
         headers = {"Authorization": f"api-key {self.api_key}"}
 
         try:
-            async with session.get(
-                endpoint, headers=headers, params=params
-            ) as response:
-                result = await response.json()
+            response = session.get(
+                endpoint, headers=headers, params=params, timeout=self.timeout
+            )
 
-                if response.status != 200:
-                    error_msg = result.get("error", f"HTTP error {response.status}")
-                    raise WebscrapperAPIError(error_msg, status_code=response.status)
+            response.raise_for_status()  # Raise exception for HTTP errors
+            result = response.json()
 
-                return result
-        except aiohttp.ClientError as e:
-            raise WebscrapperAPIError(f"HTTP request failed: {str(e)}")
+            return result
+        except requests.RequestException as e:
+            status_code = e.response.status_code if hasattr(e, "response") else None
+            if hasattr(e, "response") and e.response is not None:
+                try:
+                    error_data = e.response.json()
+                    error_msg = error_data.get(
+                        "error", f"HTTP error {e.response.status_code}"
+                    )
+                except ValueError:
+                    error_msg = f"HTTP error {e.response.status_code}"
+            else:
+                error_msg = f"HTTP request failed: {str(e)}"
 
-    async def check_rkn(self, url: str) -> Dict[str, Any]:
+            raise WebscrapperAPIError(error_msg, status_code=status_code)
+
+    def check_rkn(self, url: str) -> Dict[str, Any]:
         """
         Check if a domain is blocked by RKN (Russian internet regulator).
 
@@ -145,24 +151,25 @@ class WebscrapperClientAPI:
         headers = {"Authorization": f"api-key {self.api_key}"}
 
         try:
-            async with session.get(
-                endpoint, params=params, headers=headers
-            ) as response:
-                result = await response.json()
+            response = session.get(
+                endpoint, params=params, headers=headers, timeout=self.timeout
+            )
 
-                if response.status != 200:
-                    error_msg = result.get("error", f"HTTP error {response.status}")
-                    raise WebscrapperAPIError(error_msg, status_code=response.status)
+            response.raise_for_status()  # Raise exception for HTTP errors
+            result = response.json()
 
-                return result
-        except aiohttp.ClientError as e:
-            raise WebscrapperAPIError(f"HTTP request failed: {str(e)}")
+            return result
+        except requests.RequestException as e:
+            status_code = e.response.status_code if hasattr(e, "response") else None
+            if hasattr(e, "response") and e.response is not None:
+                try:
+                    error_data = e.response.json()
+                    error_msg = error_data.get(
+                        "error", f"HTTP error {e.response.status_code}"
+                    )
+                except ValueError:
+                    error_msg = f"HTTP error {e.response.status_code}"
+            else:
+                error_msg = f"HTTP request failed: {str(e)}"
 
-
-class WebscrapperAPIError(Exception):
-    """Exception raised for errors in the Webscrapper API."""
-
-    def __init__(self, message: str, status_code: int = None):
-        self.message = message
-        self.status_code = status_code
-        super().__init__(self.message)
+            raise WebscrapperAPIError(error_msg, status_code=status_code)

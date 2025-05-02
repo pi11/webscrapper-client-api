@@ -38,4 +38,4 @@ TEST*.xml
 local_settings.py
 tests/
 *.egg-info
-
+build/
