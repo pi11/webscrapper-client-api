@@ -1,6 +1,6 @@
 # Webscrapper Client API
 
-An asynchronous Python client for the Webscrapper API service. This client provides methods for retrieving web pages through proxies and checking URLs against the Russian internet regulator (RKN).
+An asynchronous and synchronous Python client for the Webscrapper API service. This client provides methods for retrieving web pages through proxies and checking URLs against the Russian internet regulator (RKN).
 
 ## Features
 
@@ -30,10 +30,10 @@ pip install git+https://github.com/yourusername/webscrapper-client-api.git
 
 ```python
 import asyncio
-from webscrapper_client_api import WebscrapperClientAPI
+from webscrapper_client_api import WebscrapperClientAPIAsync
 
 async def main():
-    async with WebscrapperClientAPI("https://fetch.webnova.one", "your_api_key") as client:
+    async with WebscrapperClientAPIAsync("your_api_key") as client:
         # Basic page retrieval
         result = await client.get_page(url="https://example.com")
         print(f"Status: {result['status_code']}")
@@ -47,10 +47,11 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
+
 ### Using Cookies with Selenium
 
 ```python
-async with WebscrapperClientAPI("https://fetch.webnova.one", "your_api_key") as client:
+async with WebscrapperClientAPIAsync("your_api_key") as client:
     # Define cookies for Selenium
     cookies = [
         {"name": "session_id", "value": "abc123"},
@@ -68,7 +69,7 @@ async with WebscrapperClientAPI("https://fetch.webnova.one", "your_api_key") as 
 ### Using Cookies with Regular HTTP
 
 ```python
-async with WebscrapperClientAPI("https://fetch.webnova.one", "your_api_key") as client:
+async with WebscrapperClientAPIAsync("your_api_key") as client:
     # Define cookies for HTTP request
     cookies = {
         "session_id": "abc123",
@@ -89,7 +90,7 @@ async with WebscrapperClientAPI("https://fetch.webnova.one", "your_api_key") as 
 ```python
 async def example():
     # Create client
-    client = WebscrapperClientAPI("https://fetch.webnova.one", "your_api_key")
+    client = WebscrapperClientAPIAsync("https://fetch.webnova.one", "your_api_key")
     
     try:
         # Make requests
