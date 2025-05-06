@@ -21,7 +21,7 @@ pip install webscrapper-client-api
 Or install directly from the repository:
 
 ```bash
-pip install git+https://github.com/yourusername/webscrapper-client-api.git
+pip install git+https://github.com/pi11/webscrapper-client-api.git
 ```
 
 ## Usage
