@@ -26,6 +26,7 @@ classifiers = [
 keywords = ["webscrapper", "api", "client", "async", "proxy", "scraping"]
 dependencies = [
     "aiohttp>=3.7.0",
+    "requests>=2.25.0",
 ]
 requires-python = ">=3.7"
  

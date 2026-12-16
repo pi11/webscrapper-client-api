@@ -127,6 +127,66 @@ class WebscrapperClientAPIAsync:
         except aiohttp.ClientError as e:
             raise WebscrapperAPIError(f"HTTP request failed: {str(e)}")
 
+    async def list_proxies(
+        self, country_id: Optional[int] = None
+    ) -> List[Dict[str, Any]]:
+        """
+        List available proxies from the pool.
+
+        Args:
+            country_id: Optional country ID to filter by
+
+        Returns:
+            List of proxy dicts with id, full_name, country_id and
+            (in the full list) country_name, country_code, city, provider
+        """
+        params = {}
+        if country_id:
+            params["country_id"] = str(country_id)
+
+        session = self._get_session()
+        endpoint = f"{self.base_url}/api/list/proxies"
+        headers = {"Authorization": f"api-key {self.api_key}"}
+
+        try:
+            async with session.get(
+                endpoint, params=params, headers=headers
+            ) as response:
+                result = await response.json()
+
+                if response.status != 200:
+                    error_msg = result.get("error", f"HTTP error {response.status}")
+                    raise WebscrapperAPIError(error_msg, status_code=response.status)
+
+                return result
+        except aiohttp.ClientError as e:
+            raise WebscrapperAPIError(f"HTTP request failed: {str(e)}")
+
+    async def list_countries(self) -> List[Dict[str, Any]]:
+        """
+        List available proxy countries.
+
+        Returns:
+            List of country dicts with id, name and code
+        """
+        session = self._get_session()
+        endpoint = f"{self.base_url}/api/list/countries"
+        headers = {"Authorization": f"api-key {self.api_key}"}
+
+        try:
+            async with session.get(
+                endpoint, headers=headers
+            ) as response:
+                result = await response.json()
+
+                if response.status != 200:
+                    error_msg = result.get("error", f"HTTP error {response.status}")
+                    raise WebscrapperAPIError(error_msg, status_code=response.status)
+
+                return result
+        except aiohttp.ClientError as e:
+            raise WebscrapperAPIError(f"HTTP request failed: {str(e)}")
+
     async def check_rkn(self, url: str) -> Dict[str, Any]:
         """
         Check if a domain is blocked by RKN (Russian internet regulator).

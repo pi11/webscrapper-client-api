@@ -132,6 +132,86 @@ class WebscrapperClientAPI:
 
             raise WebscrapperAPIError(error_msg, status_code=status_code)
 
+    def list_proxies(
+        self, country_id: Optional[int] = None
+    ) -> List[Dict[str, Any]]:
+        """
+        List available proxies from the pool.
+
+        Args:
+            country_id: Optional country ID to filter by
+
+        Returns:
+            List of proxy dicts with id, full_name, country_id and
+            (in the full list) country_name, country_code, city, provider
+        """
+        params = {}
+        if country_id:
+            params["country_id"] = str(country_id)
+
+        session = self._get_session()
+        endpoint = f"{self.base_url}/api/list/proxies"
+        headers = {"Authorization": f"api-key {self.api_key}"}
+
+        try:
+            response = session.get(
+                endpoint, headers=headers, params=params, timeout=self.timeout
+            )
+
+            response.raise_for_status()  # Raise exception for HTTP errors
+            result = response.json()
+
+            return result
+        except requests.RequestException as e:
+            status_code = e.response.status_code if hasattr(e, "response") else None
+            if hasattr(e, "response") and e.response is not None:
+                try:
+                    error_data = e.response.json()
+                    error_msg = error_data.get(
+                        "error", f"HTTP error {e.response.status_code}"
+                    )
+                except ValueError:
+                    error_msg = f"HTTP error {e.response.status_code}"
+            else:
+                error_msg = f"HTTP request failed: {str(e)}"
+
+            raise WebscrapperAPIError(error_msg, status_code=status_code)
+
+    def list_countries(self) -> List[Dict[str, Any]]:
+        """
+        List available proxy countries.
+
+        Returns:
+            List of country dicts with id, name and code
+        """
+        session = self._get_session()
+        endpoint = f"{self.base_url}/api/list/countries"
+        headers = {"Authorization": f"api-key {self.api_key}"}
+
+        try:
+            response = session.get(
+                endpoint, headers=headers, timeout=self.timeout
+            )
+
+            response.raise_for_status()  # Raise exception for HTTP errors
+            result = response.json()
+
+            return result
+        except requests.RequestException as e:
+            status_code = e.response.status_code if hasattr(e, "response") else None
+            if hasattr(e, "response") and e.response is not None:
+                try:
+                    error_data = e.response.json()
+                    error_msg = error_data.get(
+                        "error", f"HTTP error {e.response.status_code}"
+                    )
+                except ValueError:
+                    error_msg = f"HTTP error {e.response.status_code}"
+            else:
+                error_msg = f"HTTP request failed: {str(e)}"
+
+            raise WebscrapperAPIError(error_msg, status_code=status_code)
+
     def check_rkn(self, url: str) -> Dict[str, Any]:
         """
         Check if a domain is blocked by RKN (Russian internet regulator).
